@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
+
 import { Plus, Trash2, ArrowLeft, Save, Sparkles } from 'lucide-react';
 
 export default function AddSemester() {
@@ -25,15 +26,27 @@ export default function AddSemester() {
     setSubjects(newSubjects);
   };
 
+  const gradeMap = {
+    'A+': 10, 'A': 9, 'B': 8, 'C': 7, 'D': 6, 'E': 5, 'F': 0
+  };
+
+  const calculateSgpa = (subjects) => {
+    let totalCredits = 0;
+    let totalPoints = 0;
+    subjects.forEach(sub => {
+      totalCredits += Number(sub.credits);
+      let gradeStr = String(sub.grade).toUpperCase();
+      const point = gradeMap[gradeStr] !== undefined ? gradeMap[gradeStr] : Number(sub.grade);
+      let finalPoint = isNaN(point) ? 0 : point;
+      totalPoints += (Number(sub.credits) * finalPoint);
+    });
+    return totalCredits > 0 ? Number((totalPoints / totalCredits).toFixed(2)) : 0;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('token');
-      await axios.post('https://backend-cgpa1.onrender.com/api/semester/add', {
-        semesterNumber, subjects
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await axios.post('/api/semester/add', { semesterNumber, subjects });
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to add semester');
@@ -52,7 +65,7 @@ export default function AddSemester() {
         <div className="bg-slate-800/40 backdrop-blur-xl rounded-[2rem] border border-slate-700/50 shadow-2xl shadow-blue-900/10 overflow-hidden ring-1 ring-white/5">
           <div className="bg-gradient-to-r from-slate-900 to-slate-800 p-10 border-b border-slate-700/50 relative overflow-hidden">
             <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-purple-500"></div>
-            <h2 className="text-4xl font-black text-white flex items-center gap-3"><Sparkles className="text-purple-400 w-8 h-8"/> Add Semester</h2>
+            <h2 className="text-4xl font-black text-white flex items-center gap-3"><Sparkles className="text-purple-400 w-8 h-8" /> Add Semester</h2>
             <p className="text-slate-400 mt-3 text-lg font-light">Input your subjects, credits, and exact grade mappings securely.</p>
           </div>
 
@@ -61,9 +74,9 @@ export default function AddSemester() {
 
             <div className="mb-10 bg-slate-900/40 p-6 rounded-2xl border border-slate-700/50 w-full max-w-sm">
               <label className="block text-xs font-bold tracking-widest text-slate-400 uppercase mb-3">Target Semester Number</label>
-              <input 
+              <input
                 type="number" min="1" max="20"
-                value={semesterNumber} 
+                value={semesterNumber}
                 onChange={(e) => setSemesterNumber(Number(e.target.value))}
                 className="w-full bg-slate-800/80 border border-slate-600 text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-bold text-lg shadow-inner"
               />
@@ -81,14 +94,14 @@ export default function AddSemester() {
               {subjects.map((sub, index) => (
                 <div key={index} className="grid grid-cols-12 gap-5 items-center bg-slate-800/60 p-5 rounded-2xl border border-slate-700/50 shadow-sm transition-all hover:border-slate-600 group">
                   <div className="col-span-12 md:col-span-4">
-                    <input 
+                    <input
                       type="text" placeholder="e.g. Data Structures" required
                       value={sub.name} onChange={(e) => handleChange(index, 'name', e.target.value)}
                       className="w-full bg-slate-900/50 border border-slate-600 text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium placeholder:text-slate-600"
                     />
                   </div>
                   <div className="col-span-12 md:col-span-2">
-                    <select 
+                    <select
                       value={sub.type || 'theory'} onChange={(e) => handleChange(index, 'type', e.target.value)}
                       className="w-full bg-slate-900/50 border border-slate-600 text-blue-300 font-bold rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 appearance-none shadow-inner"
                     >
@@ -97,14 +110,14 @@ export default function AddSemester() {
                     </select>
                   </div>
                   <div className="col-span-6 md:col-span-2">
-                    <input 
+                    <input
                       type="number" step="0.5" min="0.5" required
                       value={sub.credits} onChange={(e) => handleChange(index, 'credits', e.target.value)}
                       className="w-full bg-slate-900/50 border border-slate-600 text-white rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold text-center"
                     />
                   </div>
                   <div className="col-span-6 md:col-span-3">
-                    <select 
+                    <select
                       value={sub.grade} onChange={(e) => handleChange(index, 'grade', e.target.value)}
                       className="w-full bg-slate-900/50 border border-indigo-600/50 text-indigo-300 font-black rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none text-center shadow-inner"
                     >
@@ -144,7 +157,7 @@ export default function AddSemester() {
               <button type="button" onClick={handleAddSubject} className="w-full sm:w-auto px-6 py-4 bg-slate-800 hover:bg-slate-700 text-white rounded-2xl font-bold transition-all flex items-center justify-center gap-2 border border-slate-600 shadow-md">
                 <Plus className="w-6 h-6 text-blue-400" /> Add Subject
               </button>
-              
+
               <button type="submit" className="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-2xl font-black transition-all shadow-[0_0_20px_rgba(79,70,229,0.3)] hover:shadow-[0_0_30px_rgba(79,70,229,0.5)] flex items-center justify-center gap-3 text-lg">
                 <Save className="w-6 h-6" /> Save Semester
               </button>

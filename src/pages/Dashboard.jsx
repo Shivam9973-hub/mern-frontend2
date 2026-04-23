@@ -2,6 +2,7 @@ import { useEffect, useState, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import axios from 'axios';
+
 import { PlusCircle, Trash2, BookOpen, Activity } from 'lucide-react';
 
 export default function Dashboard() {
@@ -9,30 +10,26 @@ export default function Dashboard() {
   const { user } = useContext(AuthContext);
 
   useEffect(() => {
-    fetchSemesters();
-  }, []);
+    if (user) {
+      fetchSemesters();
+    }
+  }, [user]);
 
   const fetchSemesters = async () => {
     try {
-      const token = localStorage.getItem('token');
-      const { data } = await axios.get('https://backend-cgpa1.onrender.com/api/semester/all', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      setSemesters(data);
+      const res = await axios.get('/api/semester/all');
+      setSemesters(res.data);
     } catch (err) {
-      console.error('Failed to fetch semesters');
+      console.error('Failed to fetch semesters', err);
     }
   };
 
   const deleteSemester = async (id) => {
     try {
-      const token = localStorage.getItem('token');
-      await axios.delete(`https://backend-cgpa1.onrender.com/api/semester/delete/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await axios.delete(`/api/semester/delete/${id}`);
       setSemesters(semesters.filter(s => s._id !== id));
     } catch (err) {
-      console.error('Failed to delete');
+      console.error('Failed to delete', err);
     }
   };
 
